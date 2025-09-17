@@ -1,0 +1,29 @@
+services:
+  graph_server:
+    build: .
+    ports:
+      - "5001:5001"  # API for frontend and requests
+    volumes:
+      - //./pipe/docker.sock:/var/run/docker.sock  # For Docker SDK on Windows
+    networks:
+      - flow_net
+    environment:
+      - PYTHONUNBUFFERED=1  # Ensure logs are not buffered
+  main_server:
+    build: ./services
+    ports:
+      - "5000:5000"  # API for processing tasks
+    networks:
+      - flow_net
+    environment:
+      - PYTHONUNBUFFERED=1  # Ensure logs are not buffered
+    # Ensure container starts properly
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; exit(0 if requests.get('http://localhost:5000/health').status_code == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  flow_net:
+    driver: bridge
